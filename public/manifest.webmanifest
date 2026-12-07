@@ -1,0 +1,19 @@
+{
+  "name": "Transfer-Black Validador de Cupones",
+  "short_name": "Validador TB",
+  "description": "WebApp validadora mobile-first para escanear QR o ingresar codigos y canjear cupones en comercios.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A090C",
+  "theme_color": "#0A090C",
+  "lang": "es-AR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
