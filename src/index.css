@@ -80,11 +80,16 @@
   }
 }
 
-/* Ajustes visuales para que html5-qrcode se integre limpio en la caja mobile */
+/* Ajustes visuales para que html5-qrcode mantenga la proporcion real del video sin deformar el QR */
+#qr-scanner-region {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 #qr-scanner-region video {
   width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
+  height: auto !important;
   border-radius: 1rem;
 }
 
