@@ -1,4 +1,4 @@
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Camera, CameraOff, RefreshCw, ScanLine } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -50,41 +50,79 @@ export function QrScannerPanel({ paused, onScan }: QrScannerPanelProps) {
     setCameraError(null);
 
     try {
-      const html5QrCode = new Html5Qrcode(SCANNER_ELEMENT_ID, { verbose: false });
+      const html5QrCode = new Html5Qrcode(SCANNER_ELEMENT_ID, {
+        verbose: false,
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+        useBarCodeDetectorIfSupported: true,
+        experimentalFeatures: {
+          useBarCodeDetectorIfSupported: true,
+        },
+      });
       scannerRef.current = html5QrCode;
 
-      await html5QrCode.start(
-        { facingMode: 'environment' },
-        {
-          fps: 10,
-          qrbox: { width: 220, height: 220 },
-          aspectRatio: 1,
-        },
-        (decodedText) => {
-          if (pausedRef.current) return;
+      const handleDecode = (decodedText: string) => {
+        if (pausedRef.current) return;
 
-          const now = Date.now();
-          const cleaned = decodedText.trim();
-          if (!cleaned) return;
+        const now = Date.now();
+        const cleaned = decodedText.trim();
+        if (!cleaned) return;
 
-          // Evita lecturas duplicadas del mismo frame en menos de 2 segundos.
-          if (
-            lastScanRef.current.text === cleaned &&
-            now - lastScanRef.current.at < 2000
-          ) {
-            return;
-          }
+        // Evita lecturas duplicadas del mismo frame en menos de 2 segundos.
+        if (
+          lastScanRef.current.text === cleaned &&
+          now - lastScanRef.current.at < 2000
+        ) {
+          return;
+        }
 
-          lastScanRef.current = { text: cleaned, at: now };
-          if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-            navigator.vibrate(50);
-          }
-          onScanRef.current(cleaned);
-        },
-        () => {
-          // Errores frame-a-frame cuando no hay QR visible: se ignoran.
-        },
-      );
+        lastScanRef.current = { text: cleaned, at: now };
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate(50);
+        }
+        onScanRef.current(cleaned);
+      };
+
+      const handleDecodeError = () => {
+        // Errores frame-a-frame cuando no hay QR visible: se ignoran.
+      };
+
+      const baseScanConfig = {
+        fps: 20,
+        disableFlip: true,
+      };
+
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          {
+            ...baseScanConfig,
+            videoConstraints: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+          },
+          handleDecode,
+          handleDecodeError,
+        );
+      } catch {
+        // Fallback para dispositivos que rechazan constraints de resolucion HD.
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          baseScanConfig,
+          handleDecode,
+          handleDecodeError,
+        );
+      }
+
+      // Activa enfoque automatico continuo cuando el navegador y la camara lo soportan.
+      try {
+        await html5QrCode.applyVideoConstraints({
+          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+        });
+      } catch {
+        // Ignora silenciosamente si el navegador no soporta focusMode (ej. iOS Safari).
+      }
 
       setCameraState('active');
     } catch (err) {
